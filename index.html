@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flappy Bird Clone</title>
+  <title>FIND A SHIP NOW</title>
   <style>
     * {
       box-sizing: border-box;
@@ -40,8 +40,6 @@
     canvas {
       width: 100vw;
       height: 100vh;
-      background: linear-gradient(#7dd3fc, #bae6fd);
-      display: block;
     }
 
     .instructions {
@@ -74,25 +72,51 @@
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
     }
 
-
-
     .end-button:hover {
-      background: #fde047;
+      background: #fd4747;
     }
   </style>
 </head>
 <body>
   <div class="game-wrapper">
-    <h1>Flappy Bird Clone</h1>
+    <h1>FIND A SHIP NOW!</h1>
     <canvas id="gameCanvas"></canvas>
     <a id="endButton" class="end-button" href="next-page.html">Continue</a>
-    <p class="instructions">Press SPACE or click to flap. Survive until the end!</p>
   </div>
 
   <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
     const endButton = document.getElementById("endButton");
+
+    const chasingBirdImage = new Image();
+    chasingBirdImage.src = "space cops.png";
+
+    const birdImage = new Image();
+    birdImage.src = "Bort Reference 2.png";
+
+    const backgroundImage = new Image();
+    backgroundImage.src = "Background.png";
+
+    const endBackgroundImage = new Image();
+    endBackgroundImage.src = "end-background.png";
+
+    const pipeCapImage = new Image();
+    pipeCapImage.src = "pipe-top.png";
+
+    const pipeBaseImages = [];
+
+    const pipeBaseImage1 = new Image();
+    pipeBaseImage1.src = "pipe-bottom-1.png";
+    pipeBaseImages.push(pipeBaseImage1);
+
+    const pipeBaseImage2 = new Image();
+    pipeBaseImage2.src = "pipe-bottom-2.png";
+    pipeBaseImages.push(pipeBaseImage2);
+
+    const pipeBaseImage3 = new Image();
+    pipeBaseImage3.src = "pipe-bottom-3.png";
+    pipeBaseImages.push(pipeBaseImage3);
 
     let bird;
     let pipes;
@@ -103,6 +127,7 @@
     let gameStarted;
     let canvasWidth;
     let canvasHeight;
+    let chasingBirds;
 
     const gravity = 0.16;
     const flapPower = -4.8;
@@ -127,6 +152,14 @@
         velocity: 0
       };
 
+      chasingBirds = [
+        { xOffset: -55, yOffset: 20, size: 24, flapOffset: 0 },
+        { xOffset: -95, yOffset: -15, size: 22, flapOffset: 20 },
+        { xOffset: -135, yOffset: 30, size: 26, flapOffset: 40 },
+        { xOffset: -180, yOffset: -5, size: 20, flapOffset: 60 },
+        { xOffset: -220, yOffset: 25, size: 23, flapOffset: 80 }
+      ];
+
       pipes = [];
       score = 0;
       frameCount = 0;
@@ -137,7 +170,11 @@
     }
 
     function flap() {
-      if (gameOver || gameWon) {
+      if (gameWon) {
+        return;
+      }
+
+      if (gameOver) {
         resetGame();
         return;
       }
@@ -151,16 +188,19 @@
       const maxTopHeight = canvasHeight - pipeGap - 120;
       const topHeight = Math.floor(Math.random() * (maxTopHeight - minTopHeight + 1)) + minTopHeight;
 
+      const randomBaseIndex = Math.floor(Math.random() * pipeBaseImages.length);
+
       pipes.push({
         x: canvasWidth,
         topHeight: topHeight,
         bottomY: topHeight + pipeGap,
-        passed: false
+        passed: false,
+        baseImageIndex: randomBaseIndex
       });
     }
 
     function updateBird() {
-      if (!gameStarted) return;
+      if (!gameStarted || gameWon) return;
 
       bird.velocity += gravity;
       bird.y += bird.velocity;
@@ -171,7 +211,7 @@
     }
 
     function updatePipes() {
-      if (!gameStarted) return;
+      if (!gameStarted || gameWon) return;
 
       frameCount++;
 
@@ -199,6 +239,8 @@
     }
 
     function checkCollisions() {
+      if (gameWon) return;
+
       for (let pipe of pipes) {
         const birdRight = bird.x + bird.width;
         const birdBottom = bird.y + bird.height;
@@ -215,47 +257,78 @@
     }
 
     function drawBackground() {
-      ctx.fillStyle = "#7dd3fc";
-      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+      if (gameWon) {
+        ctx.drawImage(endBackgroundImage, 0, 0, canvasWidth, canvasHeight);
+      } else {
+        ctx.drawImage(backgroundImage, 0, 0, canvasWidth, canvasHeight);
+      }
+    }
 
-      ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
-      ctx.beginPath();
-      ctx.arc(canvasWidth * 0.18, canvasHeight * 0.14, 28, 0, Math.PI * 2);
-      ctx.arc(canvasWidth * 0.24, canvasHeight * 0.14, 36, 0, Math.PI * 2);
-      ctx.arc(canvasWidth * 0.31, canvasHeight * 0.14, 28, 0, Math.PI * 2);
-      ctx.fill();
+    function drawChasingBirds() {
+      for (let chaser of chasingBirds) {
+        const wiggle = Math.sin((frameCount + chaser.flapOffset) * 0.08) * 8;
 
-      ctx.beginPath();
-      ctx.arc(canvasWidth * 0.62, canvasHeight * 0.25, 22, 0, Math.PI * 2);
-      ctx.arc(canvasWidth * 0.69, canvasHeight * 0.25, 30, 0, Math.PI * 2);
-      ctx.arc(canvasWidth * 0.76, canvasHeight * 0.25, 22, 0, Math.PI * 2);
-      ctx.fill();
+        const chaserX = bird.x + chaser.xOffset;
+        const chaserY = bird.y + chaser.yOffset + wiggle;
+
+        ctx.drawImage(
+          chasingBirdImage,
+          chaserX,
+          chaserY,
+          chaser.size,
+          chaser.size * 0.75
+        );
+      }
     }
 
     function drawBird() {
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(bird.x, bird.y, bird.width, bird.height);
-
-      ctx.fillStyle = "#f97316";
-      ctx.fillRect(bird.x + bird.width - 2, bird.y + 9, 12, 7);
-
-      ctx.fillStyle = "black";
-      ctx.beginPath();
-      ctx.arc(bird.x + 24, bird.y + 8, 3, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.drawImage(
+        birdImage,
+        bird.x,
+        bird.y,
+        bird.width,
+        bird.height
+      );
     }
 
     function drawPipes() {
-      ctx.fillStyle = "#22c55e";
+      const capHeight = 50;
+      const capOverhang = 20;
 
       for (let pipe of pipes) {
-        ctx.fillRect(pipe.x, 0, pipeWidth, pipe.topHeight);
-        ctx.fillRect(pipe.x, pipe.bottomY, pipeWidth, canvasHeight - pipe.bottomY);
+        const selectedBaseImage = pipeBaseImages[pipe.baseImageIndex];
 
-        ctx.fillStyle = "#16a34a";
-        ctx.fillRect(pipe.x - 5, pipe.topHeight - 20, pipeWidth + 10, 20);
-        ctx.fillRect(pipe.x - 5, pipe.bottomY, pipeWidth + 10, 20);
-        ctx.fillStyle = "#22c55e";
+        ctx.drawImage(
+          selectedBaseImage,
+          pipe.x,
+          0,
+          pipeWidth,
+          pipe.topHeight
+        );
+
+        ctx.drawImage(
+          selectedBaseImage,
+          pipe.x,
+          pipe.bottomY,
+          pipeWidth,
+          canvasHeight - pipe.bottomY
+        );
+
+        ctx.drawImage(
+          pipeCapImage,
+          pipe.x - capOverhang,
+          pipe.topHeight - capHeight,
+          pipeWidth + capOverhang * 2,
+          capHeight
+        );
+
+        ctx.drawImage(
+          pipeCapImage,
+          pipe.x - capOverhang,
+          pipe.bottomY,
+          pipeWidth + capOverhang * 2,
+          capHeight
+        );
       }
     }
 
@@ -268,6 +341,7 @@
         ctx.font = "bold 25px Arial";
         ctx.textAlign = "center";
         ctx.fillText("Click or Press Space", canvasWidth / 2, canvasHeight / 2 - 20);
+
         ctx.font = "18px Arial";
         ctx.fillText("Avoid pipes and make it through", canvasWidth / 2, canvasHeight / 2 + 20);
       }
@@ -275,25 +349,25 @@
 
     function drawEndMessage() {
       if (gameOver || gameWon) {
-        ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-        ctx.fillRect(canvasWidth / 2 - 180, canvasHeight / 2 - 90, 360, 155);
 
         ctx.fillStyle = "white";
         ctx.textAlign = "center";
 
         ctx.font = "bold 32px Arial";
+
         if (gameWon) {
-          ctx.fillText("You Win!", canvasWidth / 2, canvasHeight / 2 - 35);
+          ctx.fillText("You found one! It's in pieces?!?", canvasWidth / 2, canvasHeight / 2 - 35);
         } else {
           ctx.fillText("Game Over", canvasWidth / 2, canvasHeight / 2 - 35);
         }
 
         ctx.font = "18px Arial";
+
         if (gameWon) {
-          ctx.fillText("You made it through.", canvasWidth / 2, canvasHeight / 2 + 5);
-          ctx.fillText("Use the button below to continue.", canvasWidth / 2, canvasHeight / 2 + 35);
+          ctx.fillText("get the parts.", canvasWidth / 2, canvasHeight / 2 + 5);
+          ctx.fillText("build the ship and leave!", canvasWidth / 2, canvasHeight / 2 + 35);
         } else {
-          ctx.fillText("Click or press SPACE to restart", canvasWidth / 2, canvasHeight / 2 + 15);
+          ctx.fillText("fly again bird!", canvasWidth / 2, canvasHeight / 2 + 15);
         }
       }
     }
@@ -304,8 +378,12 @@
       updatePipes();
       checkCollisions();
 
-      drawPipes();
-      drawBird();
+      if (!gameWon) {
+        drawPipes();
+        drawChasingBirds();
+        drawBird();
+      }
+
       drawStartMessage();
       drawEndMessage();
 
